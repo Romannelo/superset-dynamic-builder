@@ -86,6 +86,10 @@ from superset.models.slice import Slice
 from superset.tasks.thumbnails import cache_chart_thumbnail
 from superset.tasks.utils import get_current_user
 from superset.utils import json
+from superset.utils.dynamic_chart_builder_excel import (
+    EXCEL_MIME_TYPE,
+    build_dynamic_chart_builder_excel,
+)
 from superset.utils.screenshots import (
     ChartScreenshot,
     DEFAULT_CHART_WINDOW_SIZE,
@@ -130,6 +134,7 @@ class ChartRestApi(BaseSupersetModelRestApi):
         "screenshot",
         "cache_screenshot",
         "warm_up_cache",
+        "dynamic_builder_excel",
     }
     class_permission_name = "Chart"
     method_permission_name = MODEL_API_RW_METHOD_PERMISSION_MAP
@@ -1062,6 +1067,27 @@ class ChartRestApi(BaseSupersetModelRestApi):
             return self.response(200, result=[result])
         except CommandException as ex:
             return self.response(ex.status, message=ex.message)
+
+    @expose("/dynamic_builder/excel/", methods=("POST",))
+    @protect()
+    @safe
+    @statsd_metrics
+    @event_logger.log_this_with_context(
+        action=lambda self, *args, **kwargs: (
+            f"{self.__class__.__name__}.dynamic_builder_excel"
+        ),
+        log_to_statsd=False,
+    )
+    @requires_json
+    def dynamic_builder_excel(self) -> Response:
+        payload = request.get_json() or {}
+        output = build_dynamic_chart_builder_excel(payload)
+        return send_file(
+            output,
+            mimetype=EXCEL_MIME_TYPE,
+            as_attachment=True,
+            download_name="dynamic-chart.xlsx",
+        )
 
     @expose("/import/", methods=("POST",))
     @protect()

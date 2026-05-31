@@ -67,6 +67,7 @@ const devserverHost =
 
 const isDevMode = mode !== 'production';
 const isDevServer = process.argv[1]?.includes('webpack-dev-server') ?? false;
+const isTypeCheckerEnabled = process.env.WEBPACK_TYPECHECK !== 'false';
 
 // TypeScript checker memory limit (in MB)
 const TYPESCRIPT_MEMORY_LIMIT = 8192;
@@ -223,7 +224,7 @@ if (!isDevMode) {
 // mode: 'write-references' writes .d.ts output (no manual `npm run plugins:build` needed).
 // Story files are excluded because they import @storybook-shared which resolves
 // outside plugin rootDir ("src"), causing errors in --build mode.
-if (isDevMode) {
+if (isDevMode && isTypeCheckerEnabled) {
   plugins.push(
     new ForkTsCheckerWebpackPlugin({
       async: true,
